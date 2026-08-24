@@ -1,6 +1,6 @@
 # SPY 5-Day Volatility Risk Monitor
 
-**Stage:** Outliers, Risk, and Assumptions (Stage 07)
+**Stage:** Feature Engineering (Stage 09)
 
 ## Problem Statement
 
@@ -67,11 +67,11 @@ For the Stage 02 configuration check, set `API_KEY=dummy_key_123` in the local `
 
 ## Current Status
 
-Stages 01–07 are implemented. The repository now includes framing, a reproducible Python 3.11 environment, reusable Python/pandas utilities, validated SPY acquisition, reconciled CSV/Parquet storage, a deterministic preprocessing contract, and outlier sensitivity analysis. EDA and target construction remain the next lifecycle work.
+Stages 01–09 are implemented. The repository now includes framing, a reproducible Python 3.11 environment, reusable Python/pandas utilities, validated SPY acquisition, reconciled CSV/Parquet storage, a deterministic preprocessing contract, outlier sensitivity analysis, project-specific EDA, and leakage-aware feature engineering. Modeling and time-ordered evaluation remain the next lifecycle work.
 
 ## Data Acquisition
 
-`notebooks/project_pipeline.ipynb` uses `yfinance` to request SPY daily data from 2015-01-01 through the latest available trading day. `auto_adjust=True` produces adjusted OHLC prices, and the pipeline keeps the stable contract `date`, `open`, `high`, `low`, `close`, `volume`.
+`notebooks/project_pipeline.ipynb` uses `yfinance` to request SPY daily data from 2015-01-01 through the last completed trading day. The request passes today's calendar date as an exclusive end boundary so an in-progress session is not stored as a completed daily bar. `auto_adjust=True` produces adjusted OHLC prices, and the pipeline keeps the stable contract `date`, `open`, `high`, `low`, `close`, `volume`.
 
 Before storage, reusable validation requires at least 20 rows, exact columns, ordered unique dates, nonmissing positive OHLC prices, and nonnegative volume. The notebook reports the source, request parameters, row count, date range, missing values, duplicates, and a bounded preview.
 
@@ -104,10 +104,25 @@ Yahoo Finance is suitable for this course workflow but is not a contractual inst
 - `reports/outlier_log_return_boxplot.png` visualizes the distribution without altering the canonical series.
 - The policy and modeling risk are documented in `docs/outliers.md`; market extremes may be real information, so no outlier treatment silently replaces the raw or processed data.
 
+## Exploratory Data Analysis
+
+- `src/eda.py` provides a reusable `eda_summary()` for numeric, categorical, and datetime columns, including missingness, skew, kurtosis, and attention flags.
+- `notebooks/08_exploratory_data_analysis.ipynb` contains the detailed Stage 08 reference analysis; `notebooks/project_pipeline.ipynb` imports the helper and reruns the essential diagnostics.
+- SPY returns are heavy-tailed and regime dependent. Normalized intraday range has a strong descriptive relationship with absolute return, and volume rises with market stress.
+- `reports/eda_diagnostics.png` records the cumulative pipeline's distribution, relationship, and time-series evidence.
+
+## Feature Engineering
+
+- `src/features.py` builds `return_lag_1`, trailing five-day realized volatility, normalized intraday range, five-day volume change, and deterministic weekday one-hot indicators.
+- `target_vol_5d` is annualized realized volatility over the next five trading returns. It is kept separate from predictors, which use only information available at or before the forecast date.
+- `data/processed/spy_features.csv` and `.parquet` are the reproducible feature outputs.
+- `reports/feature_target_correlations.csv` and `feature_target_relationships.png` are in-sample diagnostics, not out-of-sample performance claims.
+- The next stage must compare candidate models with a transparent trailing-volatility baseline on a time-ordered holdout.
+
 ## Canonical Course Materials
 
-The requirements for this repository were reconciled on 2026-08-20 against the signed-in NYU Google Drive folder `Documents(BootCamp)(FRE5040)(Fall 2026)`. Local reference copies of the Stage 01–07 homework sheets, starter notebooks, project-milestone instructions, and Stage 06–10a readings are stored under the ignored `class_materials/` directory and are not committed.
+The requirements for this repository were reconciled on 2026-08-24 against the signed-in NYU Google Drive folder `Documents(BootCamp)(FRE5040)(Fall 2026)`. Local reference copies of the Stage 01–09 homework sheets, starter notebooks, project-milestone instructions, and Stage 06–10a readings are stored under the ignored `class_materials/` directory and are not committed.
 
 ## AI Assistance
 
-Hanson Sun authored the project objective, stakeholder framing, assumptions, and final text. AI assistance was used to compare the course requirements and help create and verify the tooling setup.
+Hanson Sun authored the original project objective, stakeholder framing, and assumptions. AI assistance was used to compare course requirements and implement and verify catch-up work through Stage 09. Hanson should review the analyses and follow the course's disclosure rules before submission.

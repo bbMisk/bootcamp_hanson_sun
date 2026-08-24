@@ -4,6 +4,7 @@ class_materials/
 # Ignore Python cache files
 __pycache__/
 *.pyc
+.pytest_cache/
 
 # Ignore environment files
 .env
